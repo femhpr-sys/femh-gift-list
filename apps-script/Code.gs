@@ -56,6 +56,10 @@ function setup() {
 
 /* ---------- 網頁 ---------- */
 function doGet(e) {
+  // 給 GitHub Pages 前台讀資料用（公開資料，和前台看到的一樣）
+  if (e && e.parameter && e.parameter.action === 'shop') {
+    return ContentService.createTextOutput(JSON.stringify(getShopData())).setMimeType(ContentService.MimeType.JSON);
+  }
   var admin = !!(e && e.parameter && e.parameter.page === 'admin');
   return HtmlService.createHtmlOutputFromFile(admin ? 'Admin' : 'Index')
     .setTitle(admin ? '禮品清單｜後台' : '亞東醫院 禮品清單')
@@ -269,14 +273,14 @@ function adminGetData(session) {
 function costGetData(session) {
   requireAnyRole_(session);
   var products = readProducts_().map(function (p) { return { id: p.id, name: p.name, category: p.category }; });
-  // 只給填寫攤提需要的欄位：不含姓名、分機，也沒有庫存、請購資料
+  // 和後台「領用狀況」看到的欄位一樣（含姓名、分機）；但沒有庫存、請購資料，也只能改「資材攤提成本」
   var usage = readAll_('usage').map(function (u) {
-    return { id: String(u.id), product_id: String(u.product_id), taken_date: u.taken_date, signoff_no: u.signoff_no, signoff_date: u.signoff_date, unit: u.unit, qty: Number(u.qty) || 0, cost: u.cost, note: u.note };
+    return { id: String(u.id), product_id: String(u.product_id), taken_date: u.taken_date, signoff_no: u.signoff_no, signoff_date: u.signoff_date, unit: u.unit, name: u.name, ext: u.ext, qty: Number(u.qty) || 0, cost: u.cost, note: u.note };
   }).sort(function (a, b) {
     var ka = String(a.taken_date || a.signoff_date || ''), kb = String(b.taken_date || b.signoff_date || '');
     return ka < kb ? 1 : (ka > kb ? -1 : (a.id < b.id ? 1 : -1));
   });
-  return JSON.stringify({ products: products, usage: usage, now: now_() });
+  return JSON.stringify({ products: products, usage: usage, category_order: readSettings_().category_order || '', now: now_() });
 }
 
 function costSaveCost(session, id, cost) {
@@ -521,11 +525,31 @@ function adminSaveSettings(session, s) {
 function doPost(e) {
   try {
     var b = JSON.parse(e.postData.contents);
+    if (b && b.rpc) return json_(rpc_(b));   // 放在 GitHub Pages 的後台網頁呼叫這裡；每個功能自己會驗證登入憑證
     var tok = PropertiesService.getScriptProperties().getProperty('EDIT_TOKEN');
     if (!tok || b.token !== tok) return json_({ ok: false, error: 'unauthorized' });
     return json_(withLock_(function () { return handlePost_(b); }));
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
+  }
+}
+
+/** 給 GitHub Pages 上的後台用：只能呼叫下面列出的功能，不在名單裡的一律拒絕。
+ *  登入與否由各功能自己檢查（adminLogin 驗密碼，其餘驗登入憑證），這裡不放行任何未驗證的操作。 */
+function rpc_(b) {
+  var allowed = {
+    adminLogin: adminLogin, adminGetData: adminGetData, costGetData: costGetData, costSaveCost: costSaveCost,
+    adminSaveProduct: adminSaveProduct, adminSetStatus: adminSetStatus, adminMove: adminMove, adminSwap: adminSwap,
+    adminDeleteProduct: adminDeleteProduct, adminSaveUsage: adminSaveUsage, adminDeleteUsage: adminDeleteUsage,
+    adminSetTaken: adminSetTaken, adminSavePurchase: adminSavePurchase, adminDeletePurchase: adminDeletePurchase,
+    adminSaveSettings: adminSaveSettings
+  };
+  var fn = Object.prototype.hasOwnProperty.call(allowed, b.rpc) ? allowed[b.rpc] : null;
+  if (!fn) return { ok: false, error: '不認得的功能' };
+  try {
+    return { ok: true, result: fn.apply(null, Array.isArray(b.args) ? b.args : []) };
+  } catch (err) {
+    return { ok: false, error: String(err && err.message || err) };
   }
 }
 

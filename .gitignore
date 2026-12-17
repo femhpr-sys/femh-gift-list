@@ -16,3 +16,6 @@ tools/seed/
 
 # 編輯器／工具設定
 .claude/
+
+# 要用網頁上傳到 GitHub Pages 的成品（含網站網址，自己手動上傳）
+上傳包/

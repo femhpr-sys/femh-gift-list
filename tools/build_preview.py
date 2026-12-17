@@ -73,12 +73,12 @@ window.__CODE = %CODE%;
     },
     costGetData: function (ss) {
       if (ss !== 's1' && ss !== 's2') throw new Error('登入已過期，請重新登入');
-      var us = db.usage.map(function (u, i) { return { id: u.id, product_id: u.product_id, taken_date: u.taken_date, signoff_no: u.signoff_no, signoff_date: u.signoff_date, unit: u.unit, qty: u.qty, cost: i % 4 === 0 ? (u.cost || '49090' + (10000 + i)) : '', note: u.note }; });
+      var us = db.usage.map(function (u, i) { return { id: u.id, product_id: u.product_id, taken_date: u.taken_date, signoff_no: u.signoff_no, signoff_date: u.signoff_date, unit: u.unit, name: u.name, ext: u.ext, qty: u.qty, cost: i % 4 === 0 ? (u.cost || '49090' + (10000 + i)) : '', note: u.note }; });
       if (!window.__costSeed) window.__costSeed = us;
       var cur = {}; (window.__costDone || []).forEach(function (c) { cur[c.id] = c.cost; });
       us.forEach(function (u) { if (cur.hasOwnProperty(u.id)) u.cost = cur[u.id]; });
       us.sort(function (a, b) { return a.taken_date < b.taken_date ? 1 : -1; });
-      return JSON.stringify({ products: db.products.map(function (p) { return { id: p.id, name: p.name, category: p.category }; }), usage: us, now: '預覽' });
+      return JSON.stringify({ products: db.products.map(function (p) { return { id: p.id, name: p.name, category: p.category }; }), usage: us, category_order: '紀念禮品,紙袋包裝,伴手禮,芽芽專區', now: '預覽' });
     },
     costSaveCost: function (ss, id, cost) {
       if (ss !== 's1' && ss !== 's2') throw new Error('登入已過期，請重新登入');
