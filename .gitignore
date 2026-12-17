@@ -1,0 +1,18 @@
+# 密碼與網址（絕對不要上傳）
+tools/edit-token.txt
+tools/webapp-url.txt
+tools/*.token
+*.env
+
+# 本機執行產生的檔案
+tools/sync.log
+tools/preview/
+tools/__pycache__/
+__pycache__/
+*.pyc
+
+# 院內資料（商品照片、庫存數字），公開倉庫不放
+tools/seed/
+
+# 編輯器／工具設定
+.claude/
