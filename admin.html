@@ -310,12 +310,17 @@ label.f>span.chkline{display:flex;align-items:center;gap:10px;height:44px;margin
     <section id="p-cost" class="hide">
       <div class="costhead">
         <h2>資材攤提成本填寫</h2>
-        <p>只需要填最右邊那一欄「資材攤提成本」，其他欄位只能看、不能改。填好後按 Enter 或點一下別的地方，就會自動儲存。</p>
+        <p>只需要填黃色那一欄「資材攤提成本」，其他欄位只能看、不能改。填好後按 Enter 或點一下別的地方，就會自動儲存。</p>
+      </div>
+      <div class="uhead" style="margin-bottom:10px">
+        <div class="pick"><span>品項</span><div class="dd" id="cDd"><button class="dd-btn" id="cDdBtn" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="dd-label" id="cDdLabel"></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="dd-menu hide" id="cDdMenu" role="listbox"></div></div></div>
+        <div class="nums" id="cNums"></div>
       </div>
       <div class="costbar">
         <input class="in" id="c_q" type="search" placeholder="搜尋品項、單位、簽呈編號…" aria-label="搜尋">
         <label class="chk"><input type="checkbox" id="c_empty"><span>只看還沒填的</span></label>
         <span class="grow"></span><span class="csum" id="c_sum"></span>
+        <button class="lnk" id="cCols">顯示完整欄位</button><button class="lnk" id="cExport">匯出 Excel</button>
       </div>
       <div class="xscroll" id="cSheet"></div>
     </section>
@@ -542,7 +547,7 @@ label.f>span.chkline{display:flex;align-items:center;gap:10px;height:44px;margin
   }
 
   /* ---------- 資材人員：只能填「資材攤提成本」 ---------- */
-  var CD = null, C = { q: '', empty: false };
+  var CD = null, C = { q: '', empty: false, product: '', sort: null, full: false };   // sort＝null 時維持伺服器給的順序（領用日期，新→舊）
   function cname(id) { var h = '（已刪除的品項）'; CD.products.forEach(function (p) { if (p.id === String(id)) h = p.name; }); return h; }
   function costEmpty(u) { return String(u.cost || '').trim() === ''; }
   function showCost(d) {
@@ -553,21 +558,112 @@ label.f>span.chkline{display:flex;align-items:center;gap:10px;height:44px;margin
     var todo = CD.usage.filter(costEmpty).length;
     $('c_sum').innerHTML = todo ? '還有 <b>' + todo + '</b> 筆還沒填（共 ' + CD.usage.length + ' 筆）' : '全部 ' + CD.usage.length + ' 筆都填好了 ✓';
   }
-  function renderCost() {
+  // 欄位和後台「領用狀況」完全一樣（預設常用欄位；「顯示完整欄位」多出分機，資材攤提成本移到數量後面）。只有「資材攤提成本」可以填
+  var CCOLS_COMPACT = [
+    { k: 'signoff_date', t: '簽呈日期' }, { k: 'signoff_no', t: '簽呈編號' }, { k: 'product', t: '品項' }, { k: 'unit', t: '領用單位' }, { k: 'name', t: '姓名' },
+    { k: 'qty', t: '數量', num: true }, { k: 'picked', t: '已領取', mid: true }, { k: 'taken_date', t: '領用日期' }, { k: 'note', t: '備註', nosort: true },
+    { k: 'cost', t: '資材攤提成本（請在這欄填寫）', cost: true }
+  ];
+  var CCOLS_FULL = [
+    { k: 'product', t: '品項' }, { k: 'signoff_no', t: '簽呈編號' }, { k: 'signoff_date', t: '簽呈日期' }, { k: 'unit', t: '領用單位' }, { k: 'name', t: '姓名' },
+    { k: 'ext', t: '分機', nosort: true }, { k: 'qty', t: '數量', num: true }, { k: 'picked', t: '已領取', mid: true }, { k: 'taken_date', t: '領用日期' },
+    { k: 'cost', t: '資材攤提成本（請在這欄填寫）', cost: true }, { k: 'note', t: '備註', nosort: true }
+  ];
+  function cVal(u, k) {
+    if (k === 'product') return cname(u.product_id);
+    if (k === 'qty') return Number(u.qty) || 0;
+    if (k === 'picked') return u.taken_date ? 1 : 0;
+    return String(u[k] == null ? '' : u[k]);
+  }
+  /** 目前表格看到的紀錄（品項、搜尋、只看沒填的都套用；有按標題排序就照排序，沒有就維持原順序）。沒填的永遠排最後 */
+  function costRows() {
     var q = C.q.trim().toLowerCase();
     var L = CD.usage.filter(function (u) {
+      if (C.product && String(u.product_id) !== C.product) return false;
       if (C.empty && !costEmpty(u)) return false;
-      return !q || [cname(u.product_id), u.unit, u.signoff_no, u.note, u.cost].join(' ').toLowerCase().indexOf(q) >= 0;
+      return !q || [cname(u.product_id), u.unit, u.name, u.ext, u.signoff_no, u.note, u.cost].join(' ').toLowerCase().indexOf(q) >= 0;
     });
-    costSummary();
-    var h = '<table class="xl"><thead><tr><th>領用日期</th><th>品項</th><th class="n">數量</th><th>領用單位</th><th>簽呈編號</th><th>簽呈日期</th><th>備註</th><th class="costcol">資材攤提成本（請在這欄填寫）</th><th class="op"></th></tr></thead><tbody>';
-    if (!L.length) h += '<tr><td colspan="9" class="emptyx">' + (C.empty ? '沒有還沒填的紀錄了 🎉' : '沒有符合的紀錄') + '</td></tr>';
+    if (C.sort) {
+      var k = C.sort.key, d = C.sort.dir;
+      L = L.slice().sort(function (a, b) {
+        var x = cVal(a, k), y = cVal(b, k);
+        if (typeof x === 'number') return (x - y) * d || (String(a.id) < String(b.id) ? 1 : -1);
+        if (x === y) return String(a.id) < String(b.id) ? 1 : -1;
+        if (x === '') return 1; if (y === '') return -1;
+        return (x < y ? -1 : 1) * d;
+      });
+    }
+    return L;
+  }
+  /** 品項選單：品項在左、「還沒填」或筆數在右；依分類分組（順序同前台） */
+  function renderCostPicker() {
+    var order = (CD.category_order || '').split(/[,，、]/).map(function (x) { return x.trim(); }).filter(Boolean), groups = {}, seen = [];
+    var cnt = {}, todo = {};
+    CD.usage.forEach(function (u) { var id = String(u.product_id); cnt[id] = (cnt[id] || 0) + 1; if (costEmpty(u)) todo[id] = (todo[id] || 0) + 1; });
+    CD.products.forEach(function (p) {
+      if (!cnt[p.id]) return;
+      var cat = p.category || '其他'; if (!groups[cat]) { groups[cat] = []; seen.push(cat); }
+      groups[cat].push(p);
+    });
+    var cats = order.filter(function (c) { return groups[c]; }).concat(seen.filter(function (c) { return order.indexOf(c) < 0; }));
+    var pill = function (id) { return todo[id] ? '<span class="rn2 low">未填 ' + todo[id] + '</span>' : '<span class="rn2 all">' + cnt[id] + ' 筆</span>'; };
+    var allTodo = CD.usage.filter(costEmpty).length;
+    var allPill = allTodo ? '<span class="rn2 low">未填 ' + allTodo + '</span>' : '<span class="rn2 all">' + CD.usage.length + ' 筆</span>';
+    var m = '<button type="button" class="dd-item' + (C.product === '' ? ' on' : '') + '" data-cv=""><span class="nm2">全部品項</span>' + allPill + '</button>';
+    cats.forEach(function (c) {
+      m += '<div class="dd-group">' + esc(c) + '</div>';
+      groups[c].forEach(function (p) { m += '<button type="button" class="dd-item' + (C.product === p.id ? ' on' : '') + '" data-cv="' + esc(p.id) + '"><span class="nm2">' + esc(p.name) + '</span>' + pill(p.id) + '</button>'; });
+    });
+    $('cDdMenu').innerHTML = m;
+    $('cDdLabel').innerHTML = C.product ? '<b>' + esc(cname(C.product)) + '</b>' + pill(C.product) : '<b>全部品項</b>' + allPill;
+  }
+  function renderCost() {
+    var L = costRows();
+    costSummary(); renderCostPicker();
+    var qty = 0; L.forEach(function (u) { qty += Number(u.qty) || 0; });
+    $('cNums').innerHTML = '<span>共 <b>' + L.length + '</b> 筆</span><span>合計 <b>' + num(qty) + '</b> 件</span>';
+    var s = C.sort, cols = C.full ? CCOLS_FULL : CCOLS_COMPACT;
+    $('cCols').textContent = C.full ? '只顯示常用欄位' : '顯示完整欄位';
+    var h = '<table class="xl"><thead><tr>' + cols.map(function (c) {
+      var on = s && s.key === c.k, arrow = c.nosort ? '' : (on ? (s.dir > 0 ? ' <span class="sa on">▲</span>' : ' <span class="sa on">▼</span>') : ' <span class="sa">⇅</span>');
+      var tip = c.k === 'picked' ? '按一下排序：未領取在前／未領取在後' : (c.nosort ? '' : '按一下排序，再按一次反向');
+      return '<th class="' + (c.num ? 'n ' : '') + (c.mid ? 'm ' : '') + (c.cost ? 'costcol ' : '') + (c.nosort ? '' : 'sortable ') + (on ? 'sorted' : '') + '"' + (c.nosort ? '' : ' data-csort="' + c.k + '" title="' + tip + '"') + '>' + c.t + arrow + '</th>';
+    }).join('') + '<th class="op"></th></tr></thead><tbody>';
+    if (!L.length) h += '<tr><td colspan="' + (cols.length + 1) + '" class="emptyx">' + (C.empty ? '沒有還沒填的紀錄了 🎉' : '沒有符合的紀錄') + '</td></tr>';
     L.forEach(function (u) {
-      h += '<tr><td>' + esc(u.taken_date) + '</td><td>' + esc(cname(u.product_id)) + '</td><td class="n q">' + num(u.qty) + '</td><td>' + esc(u.unit) + '</td><td>' + esc(u.signoff_no) + '</td><td>' + esc(u.signoff_date) + '</td><td class="wrapc">' + esc(u.note) + '</td>' +
-        '<td class="costcol"><input class="xin" data-cid="' + esc(u.id) + '" value="' + esc(u.cost) + '" maxlength="60" placeholder="填寫…" aria-label="資材攤提成本"></td><td class="op stt" id="st_' + esc(u.id) + '"></td></tr>';
+      h += '<tr>' + cols.map(function (c) {
+        if (c.cost) return '<td class="costcol"><input class="xin" data-cid="' + esc(u.id) + '" value="' + esc(u.cost) + '" maxlength="60" placeholder="填寫…" aria-label="資材攤提成本"></td>';
+        if (c.k === 'picked') return '<td class="m"><input type="checkbox" class="pkchk" disabled aria-label="已領取"' + (u.taken_date ? ' checked' : '') + '></td>';
+        if (c.k === 'qty') return '<td class="n q">' + num(u.qty) + '</td>';
+        if (c.k === 'note') return '<td class="wrapc">' + esc(u.note) + '</td>';
+        return '<td>' + esc(c.k === 'product' ? cname(u.product_id) : u[c.k]) + '</td>';
+      }).join('') + '<td class="op stt" id="st_' + esc(u.id) + '"></td></tr>';
     });
     $('cSheet').innerHTML = h + '</tbody></table>';
   }
+  $('cSheet').addEventListener('click', function (e) {
+    var th = e.target.closest('[data-csort]'); if (!th) return;
+    var k = th.dataset.csort;
+    C.sort = { key: k, dir: C.sort && C.sort.key === k ? -C.sort.dir : (k === 'qty' || /date/.test(k) ? -1 : 1) };   // 日期、數量先看大的（新的）；文字先 A→Z
+    renderCost();
+  });
+  $('cCols').addEventListener('click', function () { C.full = !C.full; renderCost(); });
+  function closeCostPicker() { $('cDdMenu').classList.add('hide'); $('cDdBtn').setAttribute('aria-expanded', 'false'); }
+  $('cDdBtn').addEventListener('click', function (e) { e.stopPropagation(); var open = $('cDdMenu').classList.toggle('hide') === false; this.setAttribute('aria-expanded', open); });
+  $('cDdMenu').addEventListener('click', function (e) { var b = e.target.closest('[data-cv]'); if (!b) return; C.product = b.dataset.cv; closeCostPicker(); renderCost(); });
+  document.addEventListener('click', function (e) { if (!e.target.closest('#cDd')) closeCostPicker(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeCostPicker(); });
+  /** 匯出目前表格看到的內容（品項、搜尋、排序都套用）；欄位和後台領用狀況的匯出一樣 */
+  $('cExport').addEventListener('click', function () {
+    var L = costRows();
+    if (!L.length) { toast('目前沒有紀錄可以匯出', true); return; }
+    var rows = [USAGE_HEAD].concat(L.map(function (u) {
+      return [u.taken_date, cname(u.product_id), Number(u.qty) || 0, u.unit, u.name, u.ext, u.signoff_no, u.signoff_date, u.taken_date ? 'V' : '', u.cost, u.note];
+    }));
+    var label = C.product ? cname(C.product).replace(/[\\\/:*?"<>|]/g, '') : '全部品項';
+    download(makeXlsx([{ name: C.product ? cname(C.product) : '領用明細', rows: rows, widths: [12, 26, 8, 16, 10, 8, 14, 12, 8, 18, 30] }]), '亞東醫院_資材攤提成本_' + label + '_' + stamp() + '.xlsx');
+    toast('已匯出 ' + L.length + ' 筆');
+  });
   $('c_q').addEventListener('input', function () { C.q = this.value; renderCost(); });
   $('c_empty').addEventListener('change', function () { C.empty = this.checked; renderCost(); });
   $('cSheet').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.classList.contains('xin')) e.target.blur(); });
@@ -577,7 +673,7 @@ label.f>span.chkline{display:flex;align-items:center;gap:10px;height:44px;margin
     st.textContent = '儲存中…'; inp.classList.remove('bad');
     call('costSaveCost', [session, id, inp.value], function (res) {
       CD.usage.forEach(function (u) { if (u.id === res.id) u.cost = res.cost; });
-      inp.value = res.cost; inp.classList.add('saved'); st.textContent = '✓ 已儲存'; costSummary();
+      inp.value = res.cost; inp.classList.add('saved'); st.textContent = '✓ 已儲存'; costSummary(); renderCostPicker();
       setTimeout(function () { inp.classList.remove('saved'); if (st.textContent === '✓ 已儲存') st.textContent = ''; }, 2500);
     }, function (m) { inp.classList.add('bad'); st.textContent = '沒存成功'; toast(m, true); });
   });
