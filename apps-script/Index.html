@@ -7,6 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Ccircle%20cx='32'%20cy='32'%20r='32'%20fill='%234B2A3F'/%3E%3Cg%20transform='translate(14%2014)%20scale(1.5)'%20fill='none'%20stroke='%23FCEBCE'%20stroke-width='2.2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='3'%20y='8'%20width='18'%20height='4'%20rx='1'/%3E%3Cpath%20d='M12%208v13M5%2012v8a1%201%200%200%200%201%201h12a1%201%200%200%200%201-1v-8M7.5%208a2.5%202.5%200%200%201%200-5C10%203%2012%208%2012%208s2-5%204.5-5a2.5%202.5%200%200%201%200%205'/%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root{
+  --hh:67px; --nh:61px;
   --coral:#C883A5; --coral-d:#9E4F77; --coral-l:#F6E4EE;
   --hi:#FFF9F0; --muted:#D9D3D3; --muted-l:#F1EFEF;
   --gold:#FFE99D; --gold-l:#E3F4EB; --gold-d:#2F7A57;
@@ -24,8 +25,9 @@ img{display:block}
 
 /* ---- 頂欄 ---- */
 .top{position:sticky;top:0;z-index:30;background:rgba(255,249,240,.88);backdrop-filter:saturate(1.3) blur(12px);border-bottom:1px solid var(--line)}
-.top .wrap{display:flex;align-items:center;gap:14px;height:66px}
-.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.top .wrap{display:flex;align-items:center;gap:14px;height:calc(var(--hh) - 1px)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;text-decoration:none;color:inherit;cursor:pointer;border-radius:14px;transition:opacity .15s}
+.brand:hover{opacity:.82}.brand:focus-visible{outline:3px solid var(--coral);outline-offset:4px}
 .logo{width:42px;height:42px;border-radius:50%;background:var(--deep);display:grid;place-items:center;flex:none;position:relative;box-shadow:0 4px 14px rgba(75,42,63,.28)}
 .logo::before{content:"";position:absolute;inset:3px;border-radius:50%;border:1px solid rgba(252,235,206,.5)}
 .logo svg{width:21px;height:21px;stroke:#FCEBCE;stroke-width:1.7}
@@ -72,6 +74,14 @@ select:focus{outline:none;border-color:var(--coral);box-shadow:0 0 0 4px rgba(20
 .chip:hover{border-color:var(--coral);color:var(--coral-d)}
 .chip[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#FFF9F0}
 .chip .n{opacity:.7;margin-left:6px;font-size:13px;font-weight:500}
+/* ---- 固定的分類列：滑到哪一區就亮哪一個，按了跳到該區 ---- */
+.secnav{position:sticky;top:var(--hh);z-index:20;margin:14px -22px 0;padding:0 22px;background:rgba(255,249,240,.94);-webkit-backdrop-filter:saturate(1.3) blur(10px);backdrop-filter:saturate(1.3) blur(10px);border-bottom:1px solid transparent;transition:border-color .2s,box-shadow .2s}
+.secnav.stuck{border-bottom-color:var(--line);box-shadow:0 10px 18px -14px rgba(75,42,63,.3)}
+.secin{display:flex;align-items:center;gap:14px;height:calc(var(--nh) - 1px)}
+.jumps{display:flex;gap:8px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none;padding:2px 2px}
+.jumps::-webkit-scrollbar{display:none}
+.jumps .chip{flex:none;white-space:nowrap}
+.secin .toggle{flex:none}
 .toggle{margin-left:auto;display:inline-flex;align-items:center;gap:10px;cursor:pointer;user-select:none;color:var(--ink2);font-weight:600}
 .toggle input{position:absolute;opacity:0}
 .toggle .sw{width:44px;height:25px;border-radius:13px;background:var(--muted-l);border:1px solid #E2E2E2;position:relative;transition:.2s;flex:none}
@@ -81,13 +91,13 @@ select:focus{outline:none;border-color:var(--coral);box-shadow:0 0 0 4px rgba(20
 .toggle input:focus-visible+.sw{outline:3px solid var(--green);outline-offset:2px}
 
 /* ---- 商品卡 ---- */
-.count{margin:30px 0 16px;color:var(--ink2);font-size:14px;display:flex;align-items:center;gap:12px}
+.count{margin:20px 0 6px;color:var(--ink2);font-size:14px;display:flex;align-items:center;gap:12px}
 .count::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--muted),transparent)}
 .count b{color:var(--deep)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(262px,1fr));gap:26px}
 .groups{display:block}
-.grp{margin-bottom:46px}
-.gh{display:flex;align-items:baseline;gap:12px;margin:0 0 18px;padding-bottom:10px;border-bottom:2px solid #ecdde2}
+.grp{margin-bottom:46px;scroll-margin-top:calc(var(--hh) + var(--nh))}
+.gh{display:flex;align-items:baseline;gap:12px;margin:0 0 18px;padding:12px 0 10px;border-bottom:2px solid #ecdde2;position:sticky;top:calc(var(--hh) + var(--nh));z-index:10;background:rgba(255,249,240,.96);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .gh h2{margin:0;font-size:24px;color:var(--deep);letter-spacing:.05em}
 .gh span{color:var(--ink2);font-size:14px}
 .grp .grid{margin:0}
@@ -160,6 +170,9 @@ footer .tel strong{color:var(--gold);font-size:21px;letter-spacing:.08em}
   .toggle{margin-left:0}
 }
 @media(max-width:560px){
+  :root{--hh:59px;--nh:55px}
+  .secnav{margin:12px -14px 0;padding:0 14px}
+  .secin{gap:10px}
   .wrap{padding:0 14px}
   .brand small{display:none}.brand b{font-size:16px}
   .sync{display:none}
@@ -170,7 +183,7 @@ footer .tel strong{color:var(--gold);font-size:21px;letter-spacing:.08em}
   .step b{font-size:14.5px}.step span{display:none}
   .row1 select{width:100%}.search{flex-basis:100%}
   .grid{grid-template-columns:repeat(2,1fr);gap:12px}
-  .gh h2{font-size:20px}
+  .gh h2{font-size:18px}.gh{padding:8px 0 7px;margin-bottom:12px}
   .grp{margin-bottom:34px}
   .body{padding:12px 13px 14px}.name{font-size:15px}.price{font-size:20px}.cat{font-size:11.5px}
   .foot{flex-direction:column;align-items:flex-start;gap:8px}
@@ -179,17 +192,17 @@ footer .tel strong{color:var(--gold);font-size:21px;letter-spacing:.08em}
   footer .r{text-align:left}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-@media print{.top,.tools,.hero,footer{display:none}.card{break-inside:avoid;box-shadow:none}}
+@media print{.top,.tools,.secnav,.hero,footer{display:none}.gh{position:static}.card{break-inside:avoid;box-shadow:none}}
 </style>
 </head>
 <body>
 
 <header class="top">
   <div class="wrap">
-    <div class="brand">
+    <a class="brand" id="toTop" href="#" title="回到最上面" aria-label="回到最上面">
       <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></div>
       <div><small>FAR EASTERN MEMORIAL HOSPITAL</small><b>亞東醫院 禮品清單</b></div>
-    </div>
+    </a>
     <div class="spacer"></div>
     <div class="sync" id="syncPill" hidden><span class="dot" id="syncDot"></span><span id="syncTxt"></span></div>
     <a class="adminbtn" id="admLink" href="#" target="_blank" rel="noopener" hidden>管理後台 ↗</a>
@@ -219,9 +232,15 @@ footer .tel strong{color:var(--gold);font-size:21px;letter-spacing:.08em}
         <label><span style="position:absolute;left:-9999px">排序</span>
           <select id="sort"><option value="">預設排序</option><option value="asc">市價：低 → 高</option><option value="desc">市價：高 → 低</option></select></label>
       </div>
-      <div class="chips" id="chips"></div>
     </div>
   </div>
+
+  <nav class="secnav" id="secnav" aria-label="禮品分類">
+    <div class="secin">
+      <div class="jumps" id="jumps"></div>
+      <label class="toggle"><input type="checkbox" id="only"><span class="sw"></span>只看有現貨</label>
+    </div>
+  </nav>
 
   <div class="count" id="count"></div>
   <div class="grid" id="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
@@ -280,20 +299,36 @@ footer .tel strong{color:var(--gold);font-size:21px;letter-spacing:.08em}
     $('foot2').innerHTML = t ? '庫存數量更新時間：' + esc(t.slice(0, 16)) + (old ? '<br>（超過一天未更新，請以實際庫存為準）' : '') : '庫存數量以公關室實際盤點為準';
     var admHref = API ? 'admin.html' : d.adminUrl;
     if (admHref) { $('admLink').href = admHref; $('admLink').hidden = false; }
-    renderChips(); render();
+    render();
   }
   function byId(id) { var h = null; (S.data.products || []).forEach(function (p) { if (p.id === id) h = p; }); return h; }
 
   /* ---------- 篩選與列表 ---------- */
-  function renderChips() {
-    var cats = S.data.categories || [], all = S.data.products;
-    var h = '<button class="chip" data-cat="" aria-pressed="' + (S.cat === '') + '">全部<span class="n">' + all.length + '</span></button>';
-    cats.forEach(function (c) {
-      var n = all.filter(function (p) { return p.category === c; }).length;
-      h += '<button class="chip" data-cat="' + esc(c) + '" aria-pressed="' + (S.cat === c) + '">' + esc(c) + '<span class="n">' + n + '</span></button>';
-    });
-    h += '<label class="toggle"><input type="checkbox" id="only"' + (S.only ? ' checked' : '') + '><span class="sw"></span>只看有現貨</label>';
-    $('chips').innerHTML = h;
+  /** 固定分類列：每個有商品的分類一顆，按了跳到該區 */
+  function renderJumps(cats, groups) {
+    $('jumps').innerHTML = cats.map(function (c, i) {
+      return '<button class="chip" data-jump="' + i + '" aria-pressed="false">' + esc(c) + '<span class="n">' + groups[c].length + '</span></button>';
+    }).join('');
+    lastAct = -2; spy();
+  }
+  var reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function jumpTo(i) {
+    var el = $('grp-' + i); if (!el) return;
+    el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });   // 停在固定列下面（scroll-margin-top）
+  }
+  /** 依捲動位置標出目前在哪一區，並讓分類列保持在可見範圍 */
+  var lastAct = -2, spyT = 0;
+  function spy() {
+    var secs = document.querySelectorAll('.grp'), btns = $('jumps').children, act = -1;
+    var hh = document.querySelector('.top').offsetHeight, nh = $('secnav').offsetHeight, line = hh + nh + 36;
+    for (var i = 0; i < secs.length; i++) if (secs[i].getBoundingClientRect().top <= line) act = i;
+    if (secs.length && window.innerHeight + window.pageYOffset >= document.documentElement.scrollHeight - 4) act = secs.length - 1;   // 捲到最底，亮最後一區
+    $('secnav').classList.toggle('stuck', $('secnav').getBoundingClientRect().top <= hh + 1);
+    if (act === lastAct) return;
+    lastAct = act;
+    for (var j = 0; j < btns.length; j++) btns[j].setAttribute('aria-pressed', j === act ? 'true' : 'false');
+    var b = btns[act], box = $('jumps');
+    if (b && (b.offsetLeft < box.scrollLeft + 6 || b.offsetLeft + b.offsetWidth > box.scrollLeft + box.clientWidth - 6)) box.scrollTo({ left: Math.max(0, b.offsetLeft - 16), behavior: reduceMotion ? 'auto' : 'smooth' });
   }
   function visible() {
     var q = S.q.trim().toLowerCase();
@@ -333,15 +368,17 @@ footer .tel strong{color:var(--gold);font-size:21px;letter-spacing:.08em}
     if (!L.length) {
       $('grid').className = 'grid';
       $('grid').innerHTML = '<div class="empty">' + ICON_GIFT + '<div><b>找不到符合的禮品</b></div><div>換個關鍵字，或取消「只看有現貨」試試。</div></div>';
+      renderJumps([], {});
       return;
     }
     var groups = {}, seen = [];
     L.forEach(function (p) { var c = p.category || '其他'; if (!groups[c]) { groups[c] = []; seen.push(c); } groups[c].push(p); });
     var cats = (S.data.categories || []).filter(function (c) { return groups[c]; }).concat(seen.filter(function (c) { return (S.data.categories || []).indexOf(c) < 0; }));
     $('grid').className = 'groups';
-    $('grid').innerHTML = cats.map(function (c) {
-      return '<section class="grp"><div class="gh"><h2>' + esc(c) + '</h2><span>' + groups[c].length + ' 項</span></div><div class="grid">' + groups[c].map(cardHtml).join('') + '</div></section>';
+    $('grid').innerHTML = cats.map(function (c, i) {
+      return '<section class="grp" id="grp-' + i + '"><div class="gh"><h2>' + esc(c) + '</h2><span>' + groups[c].length + ' 項</span></div><div class="grid">' + groups[c].map(cardHtml).join('') + '</div></section>';
     }).join('');
+    renderJumps(cats, groups);
   }
 
   /* ---------- 詳細頁 ---------- */
@@ -361,7 +398,7 @@ footer .tel strong{color:var(--gold);font-size:21px;letter-spacing:.08em}
   /* ---------- 事件 ---------- */
   document.addEventListener('click', function (e) {
     var t = e.target.closest('button,.scrim'); if (!t) return;
-    if (t.dataset.cat !== undefined && t.classList.contains('chip')) { S.cat = t.dataset.cat; renderChips(); render(); return; }
+    if (t.dataset.jump !== undefined) { jumpTo(parseInt(t.dataset.jump, 10)); return; }
     if (t.dataset.open) { openDetail(t.dataset.open); return; }
     if (t.id === 'scrim' || t.hasAttribute('data-close')) closeAll();
   });
@@ -370,6 +407,9 @@ footer .tel strong{color:var(--gold);font-size:21px;letter-spacing:.08em}
     if (e.target.id === 'sort') { S.sort = e.target.value; render(); }
   });
   $('q').addEventListener('input', function () { S.q = this.value; render(); });
+  $('toTop').addEventListener('click', function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }); });
+  window.addEventListener('scroll', function () { if (!spyT) spyT = requestAnimationFrame(function () { spyT = 0; spy(); }); }, { passive: true });
+  window.addEventListener('resize', function () { lastAct = -2; spy(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(); });
   load();
 })();
