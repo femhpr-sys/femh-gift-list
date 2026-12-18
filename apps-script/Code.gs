@@ -99,7 +99,7 @@ function imageUrl_(id) { return id ? 'https://drive.google.com/thumbnail?id=' + 
 
 function publicProduct_(p, ctx, low) {
   return {
-    id: p.id, name: p.name, spec: p.spec, category: p.category, price: p.price,
+    id: p.id, name: p.name, spec: p.spec, category: p.category,
     location: p.location, note: p.note, image: p.image_url || imageUrl_(p.image_id),
     stock: computeStock_(p, ctx, low)
   };
